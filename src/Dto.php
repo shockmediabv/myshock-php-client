@@ -22,6 +22,7 @@ class PageRequest
         public readonly array|null $sort,
         public readonly int|null $skip,
         public readonly int|null $limit,
+        public readonly bool|null $totalMayBeEstimate,
     ) {
     }
 
@@ -44,9 +45,12 @@ class PageRequest
         /** @var int|null $limit */
         $limit = $decodedJson['limit'];
 
+        /** @var bool|null $totalMayBeEstimate */
+        $totalMayBeEstimate = $decodedJson['totalMayBeEstimate'];
+
         return new PageRequest
         (
-            $sort, $skip, $limit
+            $sort, $skip, $limit, $totalMayBeEstimate
         );
     }
 }
@@ -61,6 +65,7 @@ class PageResult
         public readonly int $count,
         public readonly int $skip,
         public readonly bool|null $filteredIsLimited,
+        public readonly bool|null $totalIsEstimate,
     ) {
     }
 
@@ -81,9 +86,12 @@ class PageResult
         /** @var bool|null $filteredIsLimited */
         $filteredIsLimited = $decodedJson['filteredIsLimited'];
 
+        /** @var bool|null $totalIsEstimate */
+        $totalIsEstimate = $decodedJson['totalIsEstimate'];
+
         return new PageResult
         (
-            $total, $filtered, $count, $skip, $filteredIsLimited
+            $total, $filtered, $count, $skip, $filteredIsLimited, $totalIsEstimate
         );
     }
 }
@@ -417,12 +425,17 @@ enum AcquiredOfferingCategory: string
 
 class AcquiredOfferingFilter
 {
+    /**
+     * @param int[]|null $projectIds
+     */
     public function __construct
     (
         public readonly \ShockMedia\Generated\Acquiredoffering\AcquiredOfferingCategory|null $offeringCategory,
         public readonly string|null $name,
         public readonly \ShockMedia\Generated\Acquiredoffering\AcquiredOfferingFilter\State|null $offeringState,
         public readonly \ShockMedia\Generated\Acquiredoffering\OfferingType|null $offeringType,
+        public readonly bool|null $inProject,
+        public readonly array|null $projectIds,
     ) {
     }
 
@@ -449,9 +462,23 @@ class AcquiredOfferingFilter
             $offeringType = \ShockMedia\Generated\Acquiredoffering\OfferingType::from($decodedJson['offeringType']);
         }
 
+        /** @var bool|null $inProject */
+        $inProject = $decodedJson['inProject'];
+
+        if ($decodedJson['projectIds'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['projectIds'] as $element0) {
+                $var0[] = $element0;
+            }
+        }
+        /** @var int[]|null $projectIds */
+        $projectIds = $var0;
+
         return new AcquiredOfferingFilter
         (
-            $offeringCategory, $name, $offeringState, $offeringType
+            $offeringCategory, $name, $offeringState, $offeringType, $inProject, $projectIds
         );
     }
 }
@@ -1417,6 +1444,7 @@ class MyShockAccounts
         public readonly \ShockMedia\Generated\Auth\ApiToken|null $apiToken,
         public readonly \ShockMedia\Generated\Auth\AssociateAccount|null $associate,
         public readonly \ShockMedia\Generated\Auth\Customer|null $customer,
+        public readonly bool $renewCookies,
     ) {
     }
 
@@ -1443,9 +1471,12 @@ class MyShockAccounts
             $customer = \ShockMedia\Generated\Auth\Customer::fromDecodedJson($decodedJson['customer']);
         }
 
+        /** @var bool $renewCookies */
+        $renewCookies = $decodedJson['renewCookies'];
+
         return new MyShockAccounts
         (
-            $token, $apiToken, $associate, $customer
+            $token, $apiToken, $associate, $customer, $renewCookies
         );
     }
 }
@@ -2537,6 +2568,7 @@ class BillingPreferences
         public readonly \ShockMedia\Generated\Customers\BillingInterval $billingInterval,
         public readonly string|null $iban,
         public readonly string|null $internalReference,
+        public readonly bool|null $costsPerProjectOnInvoice,
         public readonly int|null $paymentTerm,
     ) {
     }
@@ -2556,12 +2588,15 @@ class BillingPreferences
         /** @var string|null $internalReference */
         $internalReference = $decodedJson['internalReference'];
 
+        /** @var bool|null $costsPerProjectOnInvoice */
+        $costsPerProjectOnInvoice = $decodedJson['costsPerProjectOnInvoice'];
+
         /** @var int|null $paymentTerm */
         $paymentTerm = $decodedJson['paymentTerm'];
 
         return new BillingPreferences
         (
-            $paymentMethod, $autoUpgrade, $billingInterval, $iban, $internalReference, $paymentTerm
+            $paymentMethod, $autoUpgrade, $billingInterval, $iban, $internalReference, $costsPerProjectOnInvoice, $paymentTerm
         );
     }
 }
@@ -2731,6 +2766,7 @@ class CustomerUpdate
         public readonly string|null $internalReference,
         public readonly bool|null $autoUpgrade,
         public readonly bool|null $mailExpeditorUpdateNotifications,
+        public readonly bool|null $costsPerProjectOnInvoice,
         public readonly \ShockMedia\Generated\Customers\SecurityPreferencesUpdate|null $securityPreferences,
     ) {
     }
@@ -2773,6 +2809,9 @@ class CustomerUpdate
         /** @var bool|null $mailExpeditorUpdateNotifications */
         $mailExpeditorUpdateNotifications = $decodedJson['mailExpeditorUpdateNotifications'];
 
+        /** @var bool|null $costsPerProjectOnInvoice */
+        $costsPerProjectOnInvoice = $decodedJson['costsPerProjectOnInvoice'];
+
         if ($decodedJson['securityPreferences'] === NULL) {
             $securityPreferences = NULL;
         } else {
@@ -2781,7 +2820,7 @@ class CustomerUpdate
 
         return new CustomerUpdate
         (
-            $address, $postalAddress, $iban, $billingInterval, $paymentMethod, $internalReference, $autoUpgrade, $mailExpeditorUpdateNotifications, $securityPreferences
+            $address, $postalAddress, $iban, $billingInterval, $paymentMethod, $internalReference, $autoUpgrade, $mailExpeditorUpdateNotifications, $costsPerProjectOnInvoice, $securityPreferences
         );
     }
 }
@@ -3133,6 +3172,110 @@ class RecordAlt2
 namespace ShockMedia\Generated\Domainregistration;
 
 
+class BasicContactInput
+{
+    /**
+     * @param $organization Optionally the name of the organization of the contact. Note: registries typically treat organizations and individuals very differently, so this should not be set just because some organization name may be available. 
+     * @param $name The name of the contact.
+     * @param $address The street and house number.
+     * @param $postalCode The postal code in a format that is valid for the specified 'country' value.
+     * @param $city The city.
+     * @param $state Optionally a state or province.
+     * @param $country The valid ISO 3166-1 alpha2 country code, which is always two capital case letters.
+     * @param $email A valid email address. Mails may be send to this address by us and/or the registry.
+     * @param $telVoice A telephone number in E164a format, eg: +31.384530759 
+     * @param $telFax Optionally a fax number in E164a format, eg: +31.384530759 
+     */
+    public function __construct
+    (
+        public readonly string|null $organization,
+        public readonly string $name,
+        public readonly string $address,
+        public readonly string $postalCode,
+        public readonly string $city,
+        public readonly string|null $state,
+        public readonly string $country,
+        public readonly string $email,
+        public readonly string $telVoice,
+        public readonly string|null $telFax,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string|null $organization */
+        $organization = $decodedJson['organization'];
+
+        /** @var string $name */
+        $name = $decodedJson['name'];
+
+        /** @var string $address */
+        $address = $decodedJson['address'];
+
+        /** @var string $postalCode */
+        $postalCode = $decodedJson['postalCode'];
+
+        /** @var string $city */
+        $city = $decodedJson['city'];
+
+        /** @var string|null $state */
+        $state = $decodedJson['state'];
+
+        /** @var string $country */
+        $country = $decodedJson['country'];
+
+        /** @var string $email */
+        $email = $decodedJson['email'];
+
+        /** @var string $telVoice */
+        $telVoice = $decodedJson['telVoice'];
+
+        /** @var string|null $telFax */
+        $telFax = $decodedJson['telFax'];
+
+        return new BasicContactInput
+        (
+            $organization, $name, $address, $postalCode, $city, $state, $country, $email, $telVoice, $telFax
+        );
+    }
+}
+
+
+/**
+ * Information that can be used to create new domain contacts.
+ */
+class ContactInputSources
+{
+    /**
+     * @param $contractor Information that can be used to create a new contact. See, e.g., 'CreateDomainRequestContactInput' for more information. 
+     * @param \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource[] $others Information based on other customer account data
+     */
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource $contractor,
+        public readonly array $others,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $contractor = \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource::fromDecodedJson($decodedJson['contractor']);
+
+        $var0 = array();
+        foreach ($decodedJson['others'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource[] $others */
+        $others = $var0;
+
+        return new ContactInputSources
+        (
+            $contractor, $others
+        );
+    }
+}
+
+
 /**
  * A contact property that is specific to a certain registry.
  */
@@ -3179,6 +3322,45 @@ class ContactProperty
         return new ContactProperty
         (
             $name, $label, $description, $type, $mandatory, $values
+        );
+    }
+}
+
+
+enum ContactRole: string
+{
+    case registrant = 'registrant';
+    case admin = 'admin';
+}
+
+
+class CreateContactRequestInput
+{
+    /**
+     * @param $basicProperties The basic properties of the contact.
+     * @param \ShockMedia\Generated\Domainregistration\SupportedRoleExtension[] $support
+     */
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Domainregistration\BasicContactInput $basicProperties,
+        public readonly array $support,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $basicProperties = \ShockMedia\Generated\Domainregistration\BasicContactInput::fromDecodedJson($decodedJson['basicProperties']);
+
+        $var0 = array();
+        foreach ($decodedJson['support'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\SupportedRoleExtension::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\SupportedRoleExtension[] $support */
+        $support = $var0;
+
+        return new CreateContactRequestInput
+        (
+            $basicProperties, $support
         );
     }
 }
@@ -3275,7 +3457,7 @@ class CreateDnsRecordInput
 class CreateDomainContactInputSource
 {
     /**
-     * @param \ShockMedia\Generated\Domainregistration\RegistryProperties[]|null $registryProperties
+     * @param \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource\RegistryProperties[]|null $registryProperties
      */
     public function __construct
     (
@@ -3330,10 +3512,10 @@ class CreateDomainContactInputSource
         } else {
             $var0 = array();
             foreach ($decodedJson['registryProperties'] as $element0) {
-                $var0[] = \ShockMedia\Generated\Domainregistration\RegistryProperties::fromDecodedJson($element0);
+                $var0[] = \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource\RegistryProperties::fromDecodedJson($element0);
             }
         }
-        /** @var \ShockMedia\Generated\Domainregistration\RegistryProperties[]|null $registryProperties */
+        /** @var \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource\RegistryProperties[]|null $registryProperties */
         $registryProperties = $var0;
 
         return new CreateDomainContactInputSource
@@ -3347,84 +3529,25 @@ class CreateDomainContactInputSource
 class CreateDomainRequestContactInput
 {
     /**
-     * @param $role The role of this domain contact.
-     * @param $organization Optionally the name of the organization of the contact. Note: registries typically treat organizations and individuals very differently, so this should not be set just because some organization name may be available. 
-     * @param $name The name of the contact.
-     * @param $address The street and house number.
-     * @param $postalCode The postal code in a format that is valid for the specified 'country' value.
-     * @param $city The city.
-     * @param $state Optionally a state or province.
-     * @param $country The valid ISO 3166-1 alpha2 country code, which is always two capital case letters.
-     * @param $email A valid email address. Mails may be send to this address by us and/or the registry.
-     * @param $telVoice A telephone number in E164a format, eg: +31.384530759 
-     * @param $telFax Optionally a fax number in E164a format, eg: +31.384530759 
-     * @param \ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput\RegistryProperty[]|null $registryProperties
+     * @param $basicProperties The basic properties of the contact.
+     * @param $roleExtension The role and additional properties.
      */
     public function __construct
     (
-        public readonly \ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput\Role $role,
-        public readonly string|null $organization,
-        public readonly string $name,
-        public readonly string $address,
-        public readonly string $postalCode,
-        public readonly string $city,
-        public readonly string|null $state,
-        public readonly string $country,
-        public readonly string $email,
-        public readonly string $telVoice,
-        public readonly string|null $telFax,
-        public readonly array|null $registryProperties,
+        public readonly \ShockMedia\Generated\Domainregistration\BasicContactInput $basicProperties,
+        public readonly \ShockMedia\Generated\Domainregistration\SupportedRoleExtension $roleExtension,
     ) {
     }
 
     public static function fromDecodedJson(array $decodedJson)
     {
-        $role = \ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput\Role::from($decodedJson['role']);
+        $basicProperties = \ShockMedia\Generated\Domainregistration\BasicContactInput::fromDecodedJson($decodedJson['basicProperties']);
 
-        /** @var string|null $organization */
-        $organization = $decodedJson['organization'];
-
-        /** @var string $name */
-        $name = $decodedJson['name'];
-
-        /** @var string $address */
-        $address = $decodedJson['address'];
-
-        /** @var string $postalCode */
-        $postalCode = $decodedJson['postalCode'];
-
-        /** @var string $city */
-        $city = $decodedJson['city'];
-
-        /** @var string|null $state */
-        $state = $decodedJson['state'];
-
-        /** @var string $country */
-        $country = $decodedJson['country'];
-
-        /** @var string $email */
-        $email = $decodedJson['email'];
-
-        /** @var string $telVoice */
-        $telVoice = $decodedJson['telVoice'];
-
-        /** @var string|null $telFax */
-        $telFax = $decodedJson['telFax'];
-
-        if ($decodedJson['registryProperties'] === NULL) {
-            $var0 = NULL;
-        } else {
-            $var0 = array();
-            foreach ($decodedJson['registryProperties'] as $element0) {
-                $var0[] = \ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput\RegistryProperty::fromDecodedJson($element0);
-            }
-        }
-        /** @var \ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput\RegistryProperty[]|null $registryProperties */
-        $registryProperties = $var0;
+        $roleExtension = \ShockMedia\Generated\Domainregistration\SupportedRoleExtension::fromDecodedJson($decodedJson['roleExtension']);
 
         return new CreateDomainRequestContactInput
         (
-            $role, $organization, $name, $address, $postalCode, $city, $state, $country, $email, $telVoice, $telFax, $registryProperties
+            $basicProperties, $roleExtension
         );
     }
 }
@@ -3688,18 +3811,45 @@ class RegistryContactProperties
 }
 
 
-/**
- * See, e.g., 'CreateDomainRequestContactInput' for more information.
- */
-class RegistryProperties
+class RegistryProperty
 {
     /**
-     * @param \ShockMedia\Generated\Domainregistration\RegistryProperties\Property[] $props
+     * @param $name The name (key) of the property.
+     * @param $value The value of the property.
+     */
+    public function __construct
+    (
+        public readonly string $name,
+        public readonly string $value,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $name */
+        $name = $decodedJson['name'];
+
+        /** @var string $value */
+        $value = $decodedJson['value'];
+
+        return new RegistryProperty
+        (
+            $name, $value
+        );
+    }
+}
+
+
+class RegistryPropertyValues
+{
+    /**
+     * @param $registry The name of the registry.
+     * @param \ShockMedia\Generated\Domainregistration\RegistryProperty[] $registryProperties
      */
     public function __construct
     (
         public readonly string $registry,
-        public readonly array $props,
+        public readonly array $registryProperties,
     ) {
     }
 
@@ -3709,15 +3859,56 @@ class RegistryProperties
         $registry = $decodedJson['registry'];
 
         $var0 = array();
-        foreach ($decodedJson['props'] as $element0) {
-            $var0[] = \ShockMedia\Generated\Domainregistration\RegistryProperties\Property::fromDecodedJson($element0);
+        foreach ($decodedJson['registryProperties'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\RegistryProperty::fromDecodedJson($element0);
         }
-        /** @var \ShockMedia\Generated\Domainregistration\RegistryProperties\Property[] $props */
-        $props = $var0;
+        /** @var \ShockMedia\Generated\Domainregistration\RegistryProperty[] $registryProperties */
+        $registryProperties = $var0;
 
-        return new RegistryProperties
+        return new RegistryPropertyValues
         (
-            $registry, $props
+            $registry, $registryProperties
+        );
+    }
+}
+
+
+class SupportedRoleExtension
+{
+    /**
+     * @param $role A role that this domain contact should support.
+     * @param $extension The extension that this domain contact should support. May be omitted if the enclosing requests contains a domain name from which the extension can be obtained. 
+     * @param \ShockMedia\Generated\Domainregistration\RegistryProperty[]|null $registryProperties Additional properties that are only used by specific registries. These should only be specified if strictly necessary, not just because the information might be available. 
+     */
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Domainregistration\SupportedRoleExtension\Role $role,
+        public readonly string|null $extension,
+        public readonly array|null $registryProperties,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $role = \ShockMedia\Generated\Domainregistration\SupportedRoleExtension\Role::from($decodedJson['role']);
+
+        /** @var string|null $extension */
+        $extension = $decodedJson['extension'];
+
+        if ($decodedJson['registryProperties'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['registryProperties'] as $element0) {
+                $var0[] = \ShockMedia\Generated\Domainregistration\RegistryProperty::fromDecodedJson($element0);
+            }
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\RegistryProperty[]|null $registryProperties */
+        $registryProperties = $var0;
+
+        return new SupportedRoleExtension
+        (
+            $role, $extension, $registryProperties
         );
     }
 }
@@ -3746,6 +3937,86 @@ class UnstartedDomainRegistration
         return new UnstartedDomainRegistration
         (
             $domains
+        );
+    }
+}
+
+
+class UpdateContactRequestInput
+{
+    /**
+     * @param $handle The handle of the contact.
+     * @param $basicProperties The basic properties of the contact.
+     * @param \ShockMedia\Generated\Domainregistration\SupportedRoleExtension[] $support
+     * @param \ShockMedia\Generated\Domainregistration\RegistryPropertyValues[] $currentRegistryPropertyValues
+     */
+    public function __construct
+    (
+        public readonly string $handle,
+        public readonly \ShockMedia\Generated\Domainregistration\BasicContactInput $basicProperties,
+        public readonly array $support,
+        public readonly array $currentRegistryPropertyValues,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $handle */
+        $handle = $decodedJson['handle'];
+
+        $basicProperties = \ShockMedia\Generated\Domainregistration\BasicContactInput::fromDecodedJson($decodedJson['basicProperties']);
+
+        $var0 = array();
+        foreach ($decodedJson['support'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\SupportedRoleExtension::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\SupportedRoleExtension[] $support */
+        $support = $var0;
+
+        $var0 = array();
+        foreach ($decodedJson['currentRegistryPropertyValues'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\RegistryPropertyValues::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\RegistryPropertyValues[] $currentRegistryPropertyValues */
+        $currentRegistryPropertyValues = $var0;
+
+        return new UpdateContactRequestInput
+        (
+            $handle, $basicProperties, $support, $currentRegistryPropertyValues
+        );
+    }
+}
+
+
+class UpdateDomainRequestInput
+{
+    /**
+     * @param $domainName The name of the domain to update.
+     * @param $registrantHandle If specified, the handle of the new registrant; it must be a contact of the customer.
+     * @param $adminHandle If specified, the handle of the new admin contact; it must be a contact of the customer. It can only be specified if the domain has an admin contact. 
+     */
+    public function __construct
+    (
+        public readonly string $domainName,
+        public readonly string|null $registrantHandle,
+        public readonly string|null $adminHandle,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $domainName */
+        $domainName = $decodedJson['domainName'];
+
+        /** @var string|null $registrantHandle */
+        $registrantHandle = $decodedJson['registrantHandle'];
+
+        /** @var string|null $adminHandle */
+        $adminHandle = $decodedJson['adminHandle'];
+
+        return new UpdateDomainRequestInput
+        (
+            $domainName, $registrantHandle, $adminHandle
         );
     }
 }
@@ -3925,31 +4196,13 @@ class TransferInfo
     }
 }
 
-namespace ShockMedia\Generated\Domainregistration\RegistryProperties;
+namespace ShockMedia\Generated\Domainregistration\SupportedRoleExtension;
 
 
-class Property
+enum Role: string
 {
-    public function __construct
-    (
-        public readonly string $name,
-        public readonly string $value,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        /** @var string $name */
-        $name = $decodedJson['name'];
-
-        /** @var string $value */
-        $value = $decodedJson['value'];
-
-        return new Property
-        (
-            $name, $value
-        );
-    }
+    case registrant = 'registrant';
+    case admin = 'admin';
 }
 
 namespace ShockMedia\Generated\Domainregistration\DomainContact;
@@ -3997,13 +4250,68 @@ enum RegistrationType: string
     case transfer = 'transfer';
 }
 
-namespace ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput;
+namespace ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource;
 
 
-enum Role: string
+/**
+ * See, e.g., 'CreateDomainRequestContactInput' for more information.
+ */
+class RegistryProperties
 {
-    case registrant = 'registrant';
-    case admin = 'admin';
+    /**
+     * @param \ShockMedia\Generated\Domainregistration\RegistryProperties\Property[] $props
+     */
+    public function __construct
+    (
+        public readonly string $registry,
+        public readonly array $props,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $registry */
+        $registry = $decodedJson['registry'];
+
+        $var0 = array();
+        foreach ($decodedJson['props'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Domainregistration\RegistryProperties\Property::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Domainregistration\RegistryProperties\Property[] $props */
+        $props = $var0;
+
+        return new RegistryProperties
+        (
+            $registry, $props
+        );
+    }
+}
+
+namespace ShockMedia\Generated\Domainregistration\RegistryProperties;
+
+
+class Property
+{
+    public function __construct
+    (
+        public readonly string $name,
+        public readonly string $value,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $name */
+        $name = $decodedJson['name'];
+
+        /** @var string $value */
+        $value = $decodedJson['value'];
+
+        return new Property
+        (
+            $name, $value
+        );
+    }
 }
 
 namespace ShockMedia\Generated\Domainregistration\ContactProperty;
@@ -4014,47 +4322,6 @@ enum Type: string
     case String = 'String';
     case Date = 'Date';
     case Integer = 'Integer';
-}
-
-namespace ShockMedia\Generated\Domainregistration\CreateDomainRequestContactInput;
-
-
-/**
- * Additional properties that are only used by specific registries.
- * These should only be specified if strictly necessary,
- * not just because the information might be available.
- */
-class RegistryProperty
-{
-    /**
-     * @param $registry The (internal) name of the registry.
-     * @param $name The name (key) of the property.
-     * @param $value The value of the property.
-     */
-    public function __construct
-    (
-        public readonly string $registry,
-        public readonly string $name,
-        public readonly string $value,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        /** @var string $registry */
-        $registry = $decodedJson['registry'];
-
-        /** @var string $name */
-        $name = $decodedJson['name'];
-
-        /** @var string $value */
-        $value = $decodedJson['value'];
-
-        return new RegistryProperty
-        (
-            $registry, $name, $value
-        );
-    }
 }
 
 namespace ShockMedia\Generated\Domainregistration\CreateDomainRequestInput;
@@ -4227,7 +4494,7 @@ class ContactConfiguration
         public readonly array $availableRegistrantContacts,
         public readonly array $availableAdminContacts,
         public readonly \ShockMedia\Generated\Domainregistration\ContactConfiguration\ContactConfigurationDefaultContactAlt2|null $defaultContact,
-        public readonly \ShockMedia\Generated\Domainregistration\ContactConfiguration\ContactConfigurationContactInputSources $contactInputSources,
+        public readonly \ShockMedia\Generated\Domainregistration\ContactInputSources $contactInputSources,
     ) {
     }
 
@@ -4272,7 +4539,7 @@ class ContactConfiguration
             $defaultContact = \ShockMedia\Generated\Domainregistration\ContactConfiguration\ContactConfigurationDefaultContactAlt2::fromDecodedJson($decodedJson['defaultContact']);
         }
 
-        $contactInputSources = \ShockMedia\Generated\Domainregistration\ContactConfiguration\ContactConfigurationContactInputSources::fromDecodedJson($decodedJson['contactInputSources']);
+        $contactInputSources = \ShockMedia\Generated\Domainregistration\ContactInputSources::fromDecodedJson($decodedJson['contactInputSources']);
 
         return new ContactConfiguration
         (
@@ -4308,43 +4575,6 @@ class ContactConfigurationDefaultContactAlt2
         return new ContactConfigurationDefaultContactAlt2
         (
             $handle, $supportsRegistrant, $supportsAdmin
-        );
-    }
-}
-
-namespace ShockMedia\Generated\Domainregistration\ContactConfiguration;
-
-
-/**
- * Information that can be used to create new domain contacts.
- */
-class ContactConfigurationContactInputSources
-{
-    /**
-     * @param $contractor Information that can be used to create a new contact. See, e.g., 'CreateDomainRequestContactInput' for more information. 
-     * @param \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource[] $others Information based on other customer account data
-     */
-    public function __construct
-    (
-        public readonly \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource $contractor,
-        public readonly array $others,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        $contractor = \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource::fromDecodedJson($decodedJson['contractor']);
-
-        $var0 = array();
-        foreach ($decodedJson['others'] as $element0) {
-            $var0[] = \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource::fromDecodedJson($element0);
-        }
-        /** @var \ShockMedia\Generated\Domainregistration\CreateDomainContactInputSource[] $others */
-        $others = $var0;
-
-        return new ContactConfigurationContactInputSources
-        (
-            $contractor, $others
         );
     }
 }
@@ -4848,6 +5078,9 @@ class Domain
         public readonly bool|null $authCodeSupported,
         public readonly bool|null $authCodeUpdatable,
         public readonly int|null $domregAcquiredId,
+        public readonly string|null $domregOfferingName,
+        public readonly string|null $domregStartContract,
+        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
         public readonly bool $hasHostingPackage,
         public readonly bool $hasDns,
         public readonly \ShockMedia\Generated\Webforwarding\WebForwardingState|null $webForwarding,
@@ -4916,6 +5149,18 @@ class Domain
         /** @var int|null $domregAcquiredId */
         $domregAcquiredId = $decodedJson['domregAcquiredId'];
 
+        /** @var string|null $domregOfferingName */
+        $domregOfferingName = $decodedJson['domregOfferingName'];
+
+        /** @var string|null $domregStartContract */
+        $domregStartContract = $decodedJson['domregStartContract'];
+
+        if ($decodedJson['project'] === NULL) {
+            $project = NULL;
+        } else {
+            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+        }
+
         /** @var bool $hasHostingPackage */
         $hasHostingPackage = $decodedJson['hasHostingPackage'];
 
@@ -4941,7 +5186,7 @@ class Domain
 
         return new Domain
         (
-            $notifiedSerial, $account, $name, $type, $lastCheck, $registrant, $admin, $cancelled, $expiryDate, $transferLock, $nameservers, $contactProperties, $authCodeSupported, $authCodeUpdatable, $domregAcquiredId, $hasHostingPackage, $hasDns, $webForwarding, $records
+            $notifiedSerial, $account, $name, $type, $lastCheck, $registrant, $admin, $cancelled, $expiryDate, $transferLock, $nameservers, $contactProperties, $authCodeSupported, $authCodeUpdatable, $domregAcquiredId, $domregOfferingName, $domregStartContract, $project, $hasHostingPackage, $hasDns, $webForwarding, $records
         );
     }
 }
@@ -4975,6 +5220,7 @@ enum EditableDnsRecordType: string
     case CAA = 'CAA';
     case CNAME = 'CNAME';
     case MX = 'MX';
+    case NS = 'NS';
     case SRV = 'SRV';
     case TLSA = 'TLSA';
     case TXT = 'TXT';
@@ -5600,6 +5846,38 @@ class Deployment
 }
 
 
+class DeploymentRollout
+{
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Map\DeploymentRolloutState $state,
+        public readonly string|null $message,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $state = \ShockMedia\Generated\Map\DeploymentRolloutState::from($decodedJson['state']);
+
+        /** @var string|null $message */
+        $message = $decodedJson['message'];
+
+        return new DeploymentRollout
+        (
+            $state, $message
+        );
+    }
+}
+
+
+enum DeploymentRolloutState: string
+{
+    case IN_PROGRESS = 'IN_PROGRESS';
+    case COMPLETE = 'COMPLETE';
+    case FAILED = 'FAILED';
+}
+
+
 enum DeploymentStatus: string
 {
     case AVAILABLE = 'AVAILABLE';
@@ -5630,6 +5908,7 @@ class ManagedApp
         public readonly string $description,
         public readonly int $deploymentCount,
         public readonly string|null $sla,
+        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
     ) {
     }
 
@@ -5650,9 +5929,15 @@ class ManagedApp
         /** @var string|null $sla */
         $sla = $decodedJson['sla'];
 
+        if ($decodedJson['project'] === NULL) {
+            $project = NULL;
+        } else {
+            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+        }
+
         return new ManagedApp
         (
-            $id, $name, $description, $deploymentCount, $sla
+            $id, $name, $description, $deploymentCount, $sla, $project
         );
     }
 }
@@ -6376,6 +6661,7 @@ class Project
         public readonly string $name,
         public readonly string|null $description,
         public readonly array $acquiredOfferingIds,
+        public readonly int $activeCount,
     ) {
     }
 
@@ -6397,9 +6683,73 @@ class Project
         /** @var int[] $acquiredOfferingIds */
         $acquiredOfferingIds = $var0;
 
+        /** @var int $activeCount */
+        $activeCount = $decodedJson['activeCount'];
+
         return new Project
         (
-            $id, $name, $description, $acquiredOfferingIds
+            $id, $name, $description, $acquiredOfferingIds, $activeCount
+        );
+    }
+}
+
+
+class ProjectFilter
+{
+    /**
+     * @param int[]|null $acquiredOfferingIds
+     */
+    public function __construct
+    (
+        public readonly array|null $acquiredOfferingIds,
+        public readonly string|null $nameLike,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        if ($decodedJson['acquiredOfferingIds'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['acquiredOfferingIds'] as $element0) {
+                $var0[] = $element0;
+            }
+        }
+        /** @var int[]|null $acquiredOfferingIds */
+        $acquiredOfferingIds = $var0;
+
+        /** @var string|null $nameLike */
+        $nameLike = $decodedJson['nameLike'];
+
+        return new ProjectFilter
+        (
+            $acquiredOfferingIds, $nameLike
+        );
+    }
+}
+
+
+class ProjectSummary
+{
+    public function __construct
+    (
+        public readonly int $id,
+        public readonly string $name,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var int $id */
+        $id = $decodedJson['id'];
+
+        /** @var string $name */
+        $name = $decodedJson['name'];
+
+        return new ProjectSummary
+        (
+            $id, $name
         );
     }
 }
@@ -7274,6 +7624,7 @@ class Server
         public readonly array $ips,
         public readonly string|null $slaRemarks,
         public readonly string|null $slaName,
+        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
         public readonly string|null $datacenter,
         public readonly string|null $cloudName,
         public readonly string $os,
@@ -7310,6 +7661,12 @@ class Server
 
         /** @var string|null $slaName */
         $slaName = $decodedJson['slaName'];
+
+        if ($decodedJson['project'] === NULL) {
+            $project = NULL;
+        } else {
+            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+        }
 
         /** @var string|null $datacenter */
         $datacenter = $decodedJson['datacenter'];
@@ -7384,7 +7741,7 @@ class Server
 
         return new Server
         (
-            $fqdn, $type, $adminLevel, $ips, $slaRemarks, $slaName, $datacenter, $cloudName, $os, $packages, $monitored, $zabbixTriggers, $zabbixGraphItems, $zabbixWebCheckItems, $backupPlanSummary, $backupJobs, $enrolled, $multiDatacenter
+            $fqdn, $type, $adminLevel, $ips, $slaRemarks, $slaName, $project, $datacenter, $cloudName, $os, $packages, $monitored, $zabbixTriggers, $zabbixGraphItems, $zabbixWebCheckItems, $backupPlanSummary, $backupJobs, $enrolled, $multiDatacenter
         );
     }
 }
@@ -7565,6 +7922,7 @@ class ServerSummary
         public readonly \ShockMedia\Generated\Servers\ServerType $type,
         public readonly array|null $ips,
         public readonly string|null $slaName,
+        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
         public readonly string|null $os,
     ) {
     }
@@ -7590,12 +7948,18 @@ class ServerSummary
         /** @var string|null $slaName */
         $slaName = $decodedJson['slaName'];
 
+        if ($decodedJson['project'] === NULL) {
+            $project = NULL;
+        } else {
+            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+        }
+
         /** @var string|null $os */
         $os = $decodedJson['os'];
 
         return new ServerSummary
         (
-            $fqdn, $type, $ips, $slaName, $os
+            $fqdn, $type, $ips, $slaName, $project, $os
         );
     }
 }
@@ -8899,6 +9263,41 @@ enum TicketState: string
     case scheduled = 'scheduled';
 }
 
+
+enum TicketType: string
+{
+    case TECHNICAL = 'TECHNICAL';
+    case ADMINISTRATIVE = 'ADMINISTRATIVE';
+    case TRUST_CENTER = 'TRUST_CENTER';
+    case PRODUCT_INFO = 'PRODUCT_INFO';
+    case GENERAL = 'GENERAL';
+    case OTHER = 'OTHER';
+}
+
+
+class TicketTypeInfo
+{
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Tickets\TicketType $type,
+        public readonly string|null $emailAddress,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $type = \ShockMedia\Generated\Tickets\TicketType::from($decodedJson['type']);
+
+        /** @var string|null $emailAddress */
+        $emailAddress = $decodedJson['emailAddress'];
+
+        return new TicketTypeInfo
+        (
+            $type, $emailAddress
+        );
+    }
+}
+
 namespace ShockMedia\Generated\Tickets\TicketLinks;
 
 
@@ -9018,12 +9417,17 @@ namespace ShockMedia\Generated\Webforwarding;
 
 class WebForwardingState
 {
+    /**
+     * @param $dnsUpdateNeeded Web Forwarding is enabled or the domain is reserved, but its @ and www records don't fully point at the web forwarding server. 
+     * @param $reserved Web Forwarding is disabled, but the @ A or AAAA record points at the web forwarding server, which then shows the registration page. 
+     */
     public function __construct
     (
         public readonly bool $enabled,
         public readonly string|null $targetAddress,
         public readonly bool|null $completionEnabled,
         public readonly bool $dnsUpdateNeeded,
+        public readonly bool $reserved,
     ) {
     }
 
@@ -9041,9 +9445,12 @@ class WebForwardingState
         /** @var bool $dnsUpdateNeeded */
         $dnsUpdateNeeded = $decodedJson['dnsUpdateNeeded'];
 
+        /** @var bool $reserved */
+        $reserved = $decodedJson['reserved'];
+
         return new WebForwardingState
         (
-            $enabled, $targetAddress, $completionEnabled, $dnsUpdateNeeded
+            $enabled, $targetAddress, $completionEnabled, $dnsUpdateNeeded, $reserved
         );
     }
 }
