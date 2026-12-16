@@ -321,6 +321,8 @@ class AcquiredOffering
         public readonly array|null $managedApps,
         public readonly array $servers,
         public readonly \ShockMedia\Generated\Acquiredoffering\AcquiredOffering|null $extension,
+        public readonly string|null $successorOfferingName,
+        public readonly string|null $predecessorOfferingName,
     ) {
     }
 
@@ -403,9 +405,15 @@ class AcquiredOffering
             $extension = \ShockMedia\Generated\Acquiredoffering\AcquiredOffering::fromDecodedJson($decodedJson['extension']);
         }
 
+        /** @var string|null $successorOfferingName */
+        $successorOfferingName = $decodedJson['successorOfferingName'];
+
+        /** @var string|null $predecessorOfferingName */
+        $predecessorOfferingName = $decodedJson['predecessorOfferingName'];
+
         return new AcquiredOffering
         (
-            $acquiredId, $surcharge, $quantity, $start, $startContract, $end, $earliestCancellationDate, $offeringCategory, $offeringType, $offeringName, $offeringPrice, $effectivePrice, $serviceName, $accountName, $domainName, $managedApps, $servers, $extension
+            $acquiredId, $surcharge, $quantity, $start, $startContract, $end, $earliestCancellationDate, $offeringCategory, $offeringType, $offeringName, $offeringPrice, $effectivePrice, $serviceName, $accountName, $domainName, $managedApps, $servers, $extension, $successorOfferingName, $predecessorOfferingName
         );
     }
 }
@@ -684,6 +692,34 @@ class TicketAlt2
     }
 }
 namespace ShockMedia\Generated\Affiliateaccess;
+
+
+class Affiliate
+{
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Customers\Customer $customer,
+        public readonly bool $canLogin,
+        public readonly bool|null $mayContact,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $customer = \ShockMedia\Generated\Customers\Customer::fromDecodedJson($decodedJson['customer']);
+
+        /** @var bool $canLogin */
+        $canLogin = $decodedJson['canLogin'];
+
+        /** @var bool|null $mayContact */
+        $mayContact = $decodedJson['mayContact'];
+
+        return new Affiliate
+        (
+            $customer, $canLogin, $mayContact
+        );
+    }
+}
 
 
 class UpdateAffiliateInput
@@ -1291,6 +1327,7 @@ enum AuthFactor: string
 {
     case USER_PASS = 'USER_PASS';
     case OTP = 'OTP';
+    case RECOVERY_CODE = 'RECOVERY_CODE';
 }
 
 
@@ -1303,6 +1340,7 @@ class AuthState
     (
         public readonly array $factors,
         public readonly \ShockMedia\Generated\Auth\AuthState\RequiredActionAlt2|null $requiredAction,
+        public readonly \ShockMedia\Generated\Auth\SecondFactorOptions|null $secondFactorOptions,
     ) {
     }
 
@@ -1321,9 +1359,15 @@ class AuthState
             $requiredAction = \ShockMedia\Generated\Auth\AuthState\RequiredActionAlt2::from($decodedJson['requiredAction']);
         }
 
+        if ($decodedJson['secondFactorOptions'] === NULL) {
+            $secondFactorOptions = NULL;
+        } else {
+            $secondFactorOptions = \ShockMedia\Generated\Auth\SecondFactorOptions::fromDecodedJson($decodedJson['secondFactorOptions']);
+        }
+
         return new AuthState
         (
-            $factors, $requiredAction
+            $factors, $requiredAction, $secondFactorOptions
         );
     }
 }
@@ -1345,6 +1389,7 @@ class CurrentUserInfo
         public readonly array $emails,
         public readonly bool $otpFactorStatus,
         public readonly bool $otpFactorRecoveryCodesStatus,
+        public readonly bool $otpFactorRecoveryCodesAllUsed,
         public readonly bool $otpFactorEmailFallbackStatus,
         public readonly array $permissions,
         public readonly array $internalPermission,
@@ -1379,6 +1424,9 @@ class CurrentUserInfo
         /** @var bool $otpFactorRecoveryCodesStatus */
         $otpFactorRecoveryCodesStatus = $decodedJson['otpFactorRecoveryCodesStatus'];
 
+        /** @var bool $otpFactorRecoveryCodesAllUsed */
+        $otpFactorRecoveryCodesAllUsed = $decodedJson['otpFactorRecoveryCodesAllUsed'];
+
         /** @var bool $otpFactorEmailFallbackStatus */
         $otpFactorEmailFallbackStatus = $decodedJson['otpFactorEmailFallbackStatus'];
 
@@ -1398,7 +1446,7 @@ class CurrentUserInfo
 
         return new CurrentUserInfo
         (
-            $displayName, $userName, $accountTypes, $emails, $otpFactorStatus, $otpFactorRecoveryCodesStatus, $otpFactorEmailFallbackStatus, $permissions, $internalPermission
+            $displayName, $userName, $accountTypes, $emails, $otpFactorStatus, $otpFactorRecoveryCodesStatus, $otpFactorRecoveryCodesAllUsed, $otpFactorEmailFallbackStatus, $permissions, $internalPermission
         );
     }
 }
@@ -1482,6 +1530,41 @@ class MyShockAccounts
 }
 
 
+class PasswordFailure
+{
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Auth\PasswordFailureCode $code,
+        public readonly string $message,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $code = \ShockMedia\Generated\Auth\PasswordFailureCode::from($decodedJson['code']);
+
+        /** @var string $message */
+        $message = $decodedJson['message'];
+
+        return new PasswordFailure
+        (
+            $code, $message
+        );
+    }
+}
+
+
+enum PasswordFailureCode: string
+{
+    case passAtLeast16Chars = 'passAtLeast16Chars';
+    case passAtLeast24Chars = 'passAtLeast24Chars';
+    case passMax128Chars = 'passMax128Chars';
+    case passShouldDifferFourChars = 'passShouldDifferFourChars';
+    case passNoNames = 'passNoNames';
+    case passNoCommonWords = 'passNoCommonWords';
+}
+
+
 enum Permission: string
 {
     case ACCOUNT_MANAGE = 'ACCOUNT_MANAGE';
@@ -1539,6 +1622,149 @@ enum Permission: string
     case TICKET_VIEW_ONE_TIME_READ = 'TICKET_VIEW_ONE_TIME_READ';
     case PROJECT_READ = 'PROJECT_READ';
     case PROJECT_MANAGE = 'PROJECT_MANAGE';
+}
+
+
+enum PermissionGroup: string
+{
+    case ACL = 'ACL';
+    case CUSTOMER = 'CUSTOMER';
+    case DOMAINS = 'DOMAINS';
+    case SERVERS = 'SERVERS';
+    case SCHEDULED_UPDATE = 'SCHEDULED_UPDATE';
+    case MAP = 'MAP';
+    case WEBHOSTING = 'WEBHOSTING';
+    case EMAIL = 'EMAIL';
+    case RESELLER = 'RESELLER';
+    case MAGENTO = 'MAGENTO';
+    case PARTNER_PROGRAM = 'PARTNER_PROGRAM';
+    case TICKETS = 'TICKETS';
+    case AFFILIATES = 'AFFILIATES';
+    case API_TOKENS = 'API_TOKENS';
+    case OTHER = 'OTHER';
+}
+
+
+enum PermissionPreset: string
+{
+    case READ_ONLY = 'READ_ONLY';
+    case TECHNICAL = 'TECHNICAL';
+    case ADMINISTRATIVE = 'ADMINISTRATIVE';
+}
+
+
+class PermissionRequirement
+{
+    /**
+     * @param \ShockMedia\Generated\Auth\Permission[] $permissions
+     */
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Auth\PermissionRequirement\Type $type,
+        public readonly array $permissions,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $type = \ShockMedia\Generated\Auth\PermissionRequirement\Type::from($decodedJson['type']);
+
+        $var0 = array();
+        foreach ($decodedJson['permissions'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Auth\Permission::from($element0);
+        }
+        /** @var \ShockMedia\Generated\Auth\Permission[] $permissions */
+        $permissions = $var0;
+
+        return new PermissionRequirement
+        (
+            $type, $permissions
+        );
+    }
+}
+
+
+class PermissionRule
+{
+    /**
+     * @param \ShockMedia\Generated\Auth\PermissionRequirement[] $requires
+     * @param \ShockMedia\Generated\Auth\PermissionScope[] $scopes
+     * @param \ShockMedia\Generated\Auth\PermissionPreset[] $presets
+     */
+    public function __construct
+    (
+        public readonly \ShockMedia\Generated\Auth\Permission $permission,
+        public readonly \ShockMedia\Generated\Auth\PermissionGroup $group,
+        public readonly array $requires,
+        public readonly array $scopes,
+        public readonly array $presets,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        $permission = \ShockMedia\Generated\Auth\Permission::from($decodedJson['permission']);
+
+        $group = \ShockMedia\Generated\Auth\PermissionGroup::from($decodedJson['group']);
+
+        $var0 = array();
+        foreach ($decodedJson['requires'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Auth\PermissionRequirement::fromDecodedJson($element0);
+        }
+        /** @var \ShockMedia\Generated\Auth\PermissionRequirement[] $requires */
+        $requires = $var0;
+
+        $var0 = array();
+        foreach ($decodedJson['scopes'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Auth\PermissionScope::from($element0);
+        }
+        /** @var \ShockMedia\Generated\Auth\PermissionScope[] $scopes */
+        $scopes = $var0;
+
+        $var0 = array();
+        foreach ($decodedJson['presets'] as $element0) {
+            $var0[] = \ShockMedia\Generated\Auth\PermissionPreset::from($element0);
+        }
+        /** @var \ShockMedia\Generated\Auth\PermissionPreset[] $presets */
+        $presets = $var0;
+
+        return new PermissionRule
+        (
+            $permission, $group, $requires, $scopes, $presets
+        );
+    }
+}
+
+
+enum PermissionScope: string
+{
+    case account = 'account';
+    case api_token = 'api_token';
+}
+
+
+class SecondFactorOptions
+{
+    public function __construct
+    (
+        public readonly bool $emailFallback,
+        public readonly bool $recoveryCode,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var bool $emailFallback */
+        $emailFallback = $decodedJson['emailFallback'];
+
+        /** @var bool $recoveryCode */
+        $recoveryCode = $decodedJson['recoveryCode'];
+
+        return new SecondFactorOptions
+        (
+            $emailFallback, $recoveryCode
+        );
+    }
 }
 
 
@@ -1628,6 +1854,15 @@ class SessionFilter
             $customerId, $accountId, $expires, $shadowCustomerId
         );
     }
+}
+
+namespace ShockMedia\Generated\Auth\PermissionRequirement;
+
+
+enum Type: string
+{
+    case ALL_OF = 'ALL_OF';
+    case ANY_OF = 'ANY_OF';
 }
 
 namespace ShockMedia\Generated\Auth\CurrentUserInfo;
@@ -1884,6 +2119,7 @@ class Cloud
     /**
      * @param \ShockMedia\Generated\Clouds\Node[]|null $nodes
      * @param \ShockMedia\Generated\Clouds\Vm[]|null $vms
+     * @param \ShockMedia\Generated\Clouds\Gpu[]|null $gpus
      */
     public function __construct
     (
@@ -1894,6 +2130,7 @@ class Cloud
         public readonly \ShockMedia\Generated\Clouds\StorageStats|null $storageStats,
         public readonly \ShockMedia\Generated\Clouds\MemoryStats|null $memoryStats,
         public readonly \ShockMedia\Generated\Clouds\CpuInfo|null $cpuInfo,
+        public readonly array|null $gpus,
     ) {
     }
 
@@ -1945,9 +2182,20 @@ class Cloud
             $cpuInfo = \ShockMedia\Generated\Clouds\CpuInfo::fromDecodedJson($decodedJson['cpuInfo']);
         }
 
+        if ($decodedJson['gpus'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['gpus'] as $element0) {
+                $var0[] = \ShockMedia\Generated\Clouds\Gpu::fromDecodedJson($element0);
+            }
+        }
+        /** @var \ShockMedia\Generated\Clouds\Gpu[]|null $gpus */
+        $gpus = $var0;
+
         return new Cloud
         (
-            $name, $multidatacenter, $nodes, $vms, $storageStats, $memoryStats, $cpuInfo
+            $name, $multidatacenter, $nodes, $vms, $storageStats, $memoryStats, $cpuInfo, $gpus
         );
     }
 }
@@ -1977,6 +2225,46 @@ class CpuInfo
         return new CpuInfo
         (
             $coreCount, $threadCount, $cpuPower
+        );
+    }
+}
+
+
+class Gpu
+{
+    /**
+     * @param string[] $servers
+     */
+    public function __construct
+    (
+        public readonly string $model,
+        public readonly string $node,
+        public readonly bool $inUse,
+        public readonly array $servers,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $model */
+        $model = $decodedJson['model'];
+
+        /** @var string $node */
+        $node = $decodedJson['node'];
+
+        /** @var bool $inUse */
+        $inUse = $decodedJson['inUse'];
+
+        $var0 = array();
+        foreach ($decodedJson['servers'] as $element0) {
+            $var0[] = $element0;
+        }
+        /** @var string[] $servers */
+        $servers = $var0;
+
+        return new Gpu
+        (
+            $model, $node, $inUse, $servers
         );
     }
 }
@@ -2096,7 +2384,7 @@ class Vm
         public readonly bool $multiDatacenter,
         public readonly bool $redundant,
         public readonly bool $showServerPage,
-        public readonly \ShockMedia\Generated\Servers\ServerSummary|null $server,
+        public readonly \ShockMedia\Generated\Servers\Server|null $server,
     ) {
     }
 
@@ -2126,7 +2414,7 @@ class Vm
         if ($decodedJson['server'] === NULL) {
             $server = NULL;
         } else {
-            $server = \ShockMedia\Generated\Servers\ServerSummary::fromDecodedJson($decodedJson['server']);
+            $server = \ShockMedia\Generated\Servers\Server::fromDecodedJson($decodedJson['server']);
         }
 
         return new Vm
@@ -2159,6 +2447,7 @@ class Contact
         public readonly string|null $notes,
         public readonly array $groups,
         public readonly bool $placeOnAffiliateAcl,
+        public readonly bool $ownContact,
     ) {
     }
 
@@ -2211,9 +2500,12 @@ class Contact
         /** @var bool $placeOnAffiliateAcl */
         $placeOnAffiliateAcl = $decodedJson['placeOnAffiliateAcl'];
 
+        /** @var bool $ownContact */
+        $ownContact = $decodedJson['ownContact'];
+
         return new Contact
         (
-            $id, $gender, $firstName, $lastName, $companyName, $account, $email, $telephone, $notes, $groups, $placeOnAffiliateAcl
+            $id, $gender, $firstName, $lastName, $companyName, $account, $email, $telephone, $notes, $groups, $placeOnAffiliateAcl, $ownContact
         );
     }
 }
@@ -2618,16 +2910,22 @@ class Customer
         public readonly string|null $companyName,
         public readonly string|null $firstName,
         public readonly string|null $lastName,
-        public readonly \ShockMedia\Generated\Customers\CustomerSettings $settings,
-        public readonly \ShockMedia\Generated\Customers\BillingPreferences $billing,
-        public readonly \ShockMedia\Generated\Customers\Address $businessAddress,
-        public readonly \ShockMedia\Generated\Customers\Address $postalAddress,
+        /** @deprecated It will be removed; for your own customer, use the location of the businessAddress. */
+        public readonly string|null $city,
+        /** @deprecated Use canLogin of the affiliates of AffiliateAccess.listAffiliateDetails, or of the kickback partners. */
+        public readonly bool|null $canLoginAsAffiliate,
+        /** @deprecated Use mayContact of the affiliates of AffiliateAccess.listAffiliateDetails. */
+        public readonly bool|null $affiliateContactAllowed,
+        public readonly \ShockMedia\Generated\Customers\CustomerSettings|null $settings,
+        public readonly \ShockMedia\Generated\Customers\BillingPreferences|null $billing,
+        public readonly \ShockMedia\Generated\Customers\Address|null $businessAddress,
+        public readonly \ShockMedia\Generated\Customers\Address|null $postalAddress,
         public readonly string|null $affiliateCode,
         public readonly string|null $cocId,
         public readonly string|null $sidnResellerId,
-        public readonly bool $partner,
-        public readonly bool $magentoAllowNew,
-        public readonly \ShockMedia\Generated\Customers\SecurityPreferences $securityPreferences,
+        public readonly bool|null $partner,
+        public readonly bool|null $magentoAllowNew,
+        public readonly \ShockMedia\Generated\Customers\SecurityPreferences|null $securityPreferences,
     ) {
     }
 
@@ -2645,13 +2943,38 @@ class Customer
         /** @var string|null $lastName */
         $lastName = $decodedJson['lastName'];
 
-        $settings = \ShockMedia\Generated\Customers\CustomerSettings::fromDecodedJson($decodedJson['settings']);
+        /** @var string|null $city */
+        $city = $decodedJson['city'];
 
-        $billing = \ShockMedia\Generated\Customers\BillingPreferences::fromDecodedJson($decodedJson['billing']);
+        /** @var bool|null $canLoginAsAffiliate */
+        $canLoginAsAffiliate = $decodedJson['canLoginAsAffiliate'];
 
-        $businessAddress = \ShockMedia\Generated\Customers\Address::fromDecodedJson($decodedJson['businessAddress']);
+        /** @var bool|null $affiliateContactAllowed */
+        $affiliateContactAllowed = $decodedJson['affiliateContactAllowed'];
 
-        $postalAddress = \ShockMedia\Generated\Customers\Address::fromDecodedJson($decodedJson['postalAddress']);
+        if ($decodedJson['settings'] === NULL) {
+            $settings = NULL;
+        } else {
+            $settings = \ShockMedia\Generated\Customers\CustomerSettings::fromDecodedJson($decodedJson['settings']);
+        }
+
+        if ($decodedJson['billing'] === NULL) {
+            $billing = NULL;
+        } else {
+            $billing = \ShockMedia\Generated\Customers\BillingPreferences::fromDecodedJson($decodedJson['billing']);
+        }
+
+        if ($decodedJson['businessAddress'] === NULL) {
+            $businessAddress = NULL;
+        } else {
+            $businessAddress = \ShockMedia\Generated\Customers\Address::fromDecodedJson($decodedJson['businessAddress']);
+        }
+
+        if ($decodedJson['postalAddress'] === NULL) {
+            $postalAddress = NULL;
+        } else {
+            $postalAddress = \ShockMedia\Generated\Customers\Address::fromDecodedJson($decodedJson['postalAddress']);
+        }
 
         /** @var string|null $affiliateCode */
         $affiliateCode = $decodedJson['affiliateCode'];
@@ -2662,17 +2985,21 @@ class Customer
         /** @var string|null $sidnResellerId */
         $sidnResellerId = $decodedJson['sidnResellerId'];
 
-        /** @var bool $partner */
+        /** @var bool|null $partner */
         $partner = $decodedJson['partner'];
 
-        /** @var bool $magentoAllowNew */
+        /** @var bool|null $magentoAllowNew */
         $magentoAllowNew = $decodedJson['magentoAllowNew'];
 
-        $securityPreferences = \ShockMedia\Generated\Customers\SecurityPreferences::fromDecodedJson($decodedJson['securityPreferences']);
+        if ($decodedJson['securityPreferences'] === NULL) {
+            $securityPreferences = NULL;
+        } else {
+            $securityPreferences = \ShockMedia\Generated\Customers\SecurityPreferences::fromDecodedJson($decodedJson['securityPreferences']);
+        }
 
         return new Customer
         (
-            $customerId, $companyName, $firstName, $lastName, $settings, $billing, $businessAddress, $postalAddress, $affiliateCode, $cocId, $sidnResellerId, $partner, $magentoAllowNew, $securityPreferences
+            $customerId, $companyName, $firstName, $lastName, $city, $canLoginAsAffiliate, $affiliateContactAllowed, $settings, $billing, $businessAddress, $postalAddress, $affiliateCode, $cocId, $sidnResellerId, $partner, $magentoAllowNew, $securityPreferences
         );
     }
 }
@@ -2704,51 +3031,6 @@ class CustomerSettings
         return new CustomerSettings
         (
             $invoiceMethod, $vat, $administrationCosts, $mailExpeditorUpdateNotifications
-        );
-    }
-}
-
-
-class CustomerSummary
-{
-    public function __construct
-    (
-        public readonly int $customerId,
-        public readonly string|null $companyName,
-        public readonly string|null $firstName,
-        public readonly string|null $lastName,
-        public readonly string|null $city,
-        public readonly bool|null $canLoginAsAffiliate,
-        public readonly bool|null $affiliateContactAllowed,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        /** @var int $customerId */
-        $customerId = $decodedJson['customerId'];
-
-        /** @var string|null $companyName */
-        $companyName = $decodedJson['companyName'];
-
-        /** @var string|null $firstName */
-        $firstName = $decodedJson['firstName'];
-
-        /** @var string|null $lastName */
-        $lastName = $decodedJson['lastName'];
-
-        /** @var string|null $city */
-        $city = $decodedJson['city'];
-
-        /** @var bool|null $canLoginAsAffiliate */
-        $canLoginAsAffiliate = $decodedJson['canLoginAsAffiliate'];
-
-        /** @var bool|null $affiliateContactAllowed */
-        $affiliateContactAllowed = $decodedJson['affiliateContactAllowed'];
-
-        return new CustomerSummary
-        (
-            $customerId, $companyName, $firstName, $lastName, $city, $canLoginAsAffiliate, $affiliateContactAllowed
         );
     }
 }
@@ -3369,7 +3651,7 @@ class CreateContactRequestInput
 class CreateDnsPlanInput
 {
     /**
-     * @param $domainName The domain name. For internationalized domain names, supported are both 'punycode' encoded domain names with the ACE prefix, or Unicode domain names (but the two formats should never be mixed). 
+     * @param $domainName The domain name. An internationalized domain name is given in its ASCII form, with the ACE prefix (`xn--`), converted with UTS #46 non-transitional processing, as browsers do. 
      * @param \ShockMedia\Generated\Domainregistration\CreateDnsRecordInput[] $dnsRecords
      */
     public function __construct
@@ -3558,7 +3840,7 @@ class CreateDomainRequestInput
     /**
      * @param $registrationType Whether this is a new registration or a transfer.
      * @param $authCode The auth code to use for the incoming transfer. Some registries do not support an auth code, others always require one, and yet others support both. 
-     * @param $domainName The domain name. For internationalized domain names, supported are both 'punycode' encoded domain names with the ACE prefix, or Unicode domain names (but the two formats should never be mixed). 
+     * @param $domainName The domain name. An internationalized domain name is given in its ASCII form, with the ACE prefix (`xn--`), converted with UTS #46 non-transitional processing, as browsers do. 
      * @param $reuseRegistrantHandle Optionally the handle of a previously created contact that is to be reused for this domain name as registrant. 
      * @param $reuseAdminHandle Optionally the handle of a previously created contact that is to be reused for this domain name as admin contact. 
      * @param $planType What kind of plan is to be acquired: just a domain registration plan (`domreg`), or also a hosting plan (`hosting`). 
@@ -3994,12 +4276,16 @@ class UpdateDomainRequestInput
      * @param $domainName The name of the domain to update.
      * @param $registrantHandle If specified, the handle of the new registrant; it must be a contact of the customer.
      * @param $adminHandle If specified, the handle of the new admin contact; it must be a contact of the customer. It can only be specified if the domain has an admin contact. 
+     * @param string[]|null $nameservers If specified, the new nameservers: at least 2 and at most 4. Any DNSSEC keys of the domain are removed. It cannot be specified together with `defaultNameservers`. 
+     * @param $defaultNameservers If true, the nameservers are set to the default Shock Media nameservers. DNSSEC is then enabled when the domain has a zone with us. 
      */
     public function __construct
     (
         public readonly string $domainName,
         public readonly string|null $registrantHandle,
         public readonly string|null $adminHandle,
+        public readonly array|null $nameservers,
+        public readonly bool|null $defaultNameservers,
     ) {
     }
 
@@ -4014,9 +4300,23 @@ class UpdateDomainRequestInput
         /** @var string|null $adminHandle */
         $adminHandle = $decodedJson['adminHandle'];
 
+        if ($decodedJson['nameservers'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['nameservers'] as $element0) {
+                $var0[] = $element0;
+            }
+        }
+        /** @var string[]|null $nameservers */
+        $nameservers = $var0;
+
+        /** @var bool|null $defaultNameservers */
+        $defaultNameservers = $decodedJson['defaultNameservers'];
+
         return new UpdateDomainRequestInput
         (
-            $domainName, $registrantHandle, $adminHandle
+            $domainName, $registrantHandle, $adminHandle, $nameservers, $defaultNameservers
         );
     }
 }
@@ -4914,6 +5214,7 @@ enum DnsErrorCode: string
     case MIXED_RRSET_TTL = 'MIXED_RRSET_TTL';
     case NULL_MX_RECORD_CLASH = 'NULL_MX_RECORD_CLASH';
     case MX_RECORD_UNDERSCORE = 'MX_RECORD_UNDERSCORE';
+    case DUPLICATE_RECORD = 'DUPLICATE_RECORD';
 }
 
 
@@ -5074,13 +5375,17 @@ class Domain
         public readonly string|null $expiryDate,
         public readonly bool|null $transferLock,
         public readonly array $nameservers,
+        public readonly bool|null $defaultNameservers,
+        public readonly bool|null $dnsSec,
         public readonly array $contactProperties,
         public readonly bool|null $authCodeSupported,
         public readonly bool|null $authCodeUpdatable,
+        public readonly bool|null $pendingDeletion,
+        public readonly bool|null $pendingUpdate,
         public readonly int|null $domregAcquiredId,
         public readonly string|null $domregOfferingName,
         public readonly string|null $domregStartContract,
-        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
+        public readonly \ShockMedia\Generated\Projects\Project|null $project,
         public readonly bool $hasHostingPackage,
         public readonly bool $hasDns,
         public readonly \ShockMedia\Generated\Webforwarding\WebForwardingState|null $webForwarding,
@@ -5133,6 +5438,12 @@ class Domain
         /** @var string[] $nameservers */
         $nameservers = $var0;
 
+        /** @var bool|null $defaultNameservers */
+        $defaultNameservers = $decodedJson['defaultNameservers'];
+
+        /** @var bool|null $dnsSec */
+        $dnsSec = $decodedJson['dnsSec'];
+
         $var0 = array();
         foreach ($decodedJson['contactProperties'] as $element0) {
             $var0[] = \ShockMedia\Generated\Domainregistration\ContactProperty::fromDecodedJson($element0);
@@ -5146,6 +5457,12 @@ class Domain
         /** @var bool|null $authCodeUpdatable */
         $authCodeUpdatable = $decodedJson['authCodeUpdatable'];
 
+        /** @var bool|null $pendingDeletion */
+        $pendingDeletion = $decodedJson['pendingDeletion'];
+
+        /** @var bool|null $pendingUpdate */
+        $pendingUpdate = $decodedJson['pendingUpdate'];
+
         /** @var int|null $domregAcquiredId */
         $domregAcquiredId = $decodedJson['domregAcquiredId'];
 
@@ -5158,7 +5475,7 @@ class Domain
         if ($decodedJson['project'] === NULL) {
             $project = NULL;
         } else {
-            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+            $project = \ShockMedia\Generated\Projects\Project::fromDecodedJson($decodedJson['project']);
         }
 
         /** @var bool $hasHostingPackage */
@@ -5186,7 +5503,7 @@ class Domain
 
         return new Domain
         (
-            $notifiedSerial, $account, $name, $type, $lastCheck, $registrant, $admin, $cancelled, $expiryDate, $transferLock, $nameservers, $contactProperties, $authCodeSupported, $authCodeUpdatable, $domregAcquiredId, $domregOfferingName, $domregStartContract, $project, $hasHostingPackage, $hasDns, $webForwarding, $records
+            $notifiedSerial, $account, $name, $type, $lastCheck, $registrant, $admin, $cancelled, $expiryDate, $transferLock, $nameservers, $defaultNameservers, $dnsSec, $contactProperties, $authCodeSupported, $authCodeUpdatable, $pendingDeletion, $pendingUpdate, $domregAcquiredId, $domregOfferingName, $domregStartContract, $project, $hasHostingPackage, $hasDns, $webForwarding, $records
         );
     }
 }
@@ -5779,6 +6096,7 @@ class Deployment
         public readonly \ShockMedia\Generated\Map\Template|null $template,
         public readonly \ShockMedia\Generated\Map\DeploymentStatus|null $status,
         public readonly bool $service,
+        public readonly bool $buildLocked,
         public readonly array|null $domains,
     ) {
     }
@@ -5827,6 +6145,9 @@ class Deployment
         /** @var bool $service */
         $service = $decodedJson['service'];
 
+        /** @var bool $buildLocked */
+        $buildLocked = $decodedJson['buildLocked'];
+
         if ($decodedJson['domains'] === NULL) {
             $var0 = NULL;
         } else {
@@ -5840,7 +6161,7 @@ class Deployment
 
         return new Deployment
         (
-            $id, $name, $description, $type, $managedApp, $build, $template, $status, $service, $domains
+            $id, $name, $description, $type, $managedApp, $build, $template, $status, $service, $buildLocked, $domains
         );
     }
 }
@@ -5908,7 +6229,7 @@ class ManagedApp
         public readonly string $description,
         public readonly int $deploymentCount,
         public readonly string|null $sla,
-        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
+        public readonly \ShockMedia\Generated\Projects\Project|null $project,
     ) {
     }
 
@@ -5932,7 +6253,7 @@ class ManagedApp
         if ($decodedJson['project'] === NULL) {
             $project = NULL;
         } else {
-            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+            $project = \ShockMedia\Generated\Projects\Project::fromDecodedJson($decodedJson['project']);
         }
 
         return new ManagedApp
@@ -5971,6 +6292,31 @@ class Template
         return new Template
         (
             $id, $name, $description, $active
+        );
+    }
+}
+
+
+class UpdateDeploymentInput
+{
+    public function __construct
+    (
+        public readonly string $id,
+        public readonly bool|null $buildLocked,
+    ) {
+    }
+
+    public static function fromDecodedJson(array $decodedJson)
+    {
+        /** @var string $id */
+        $id = $decodedJson['id'];
+
+        /** @var bool|null $buildLocked */
+        $buildLocked = $decodedJson['buildLocked'];
+
+        return new UpdateDeploymentInput
+        (
+            $id, $buildLocked
         );
     }
 }
@@ -6430,7 +6776,7 @@ class Kickback
         public readonly string|null $end,
         public readonly string|null $domain,
         public readonly array $servers,
-        public readonly \ShockMedia\Generated\Customers\CustomerSummary $customer,
+        public readonly \ShockMedia\Generated\Customers\Customer $customer,
     ) {
     }
 
@@ -6470,7 +6816,7 @@ class Kickback
         /** @var (array{int,string})[] $servers */
         $servers = $var0;
 
-        $customer = \ShockMedia\Generated\Customers\CustomerSummary::fromDecodedJson($decodedJson['customer']);
+        $customer = \ShockMedia\Generated\Customers\Customer::fromDecodedJson($decodedJson['customer']);
 
         return new Kickback
         (
@@ -6532,15 +6878,16 @@ class KickbackPartner
 {
     public function __construct
     (
-        public readonly \ShockMedia\Generated\Customers\CustomerSummary $customer,
+        public readonly \ShockMedia\Generated\Customers\Customer $customer,
         public readonly float $monthlyKickback,
         public readonly bool $canShadow,
+        public readonly bool $canLogin,
     ) {
     }
 
     public static function fromDecodedJson(array $decodedJson)
     {
-        $customer = \ShockMedia\Generated\Customers\CustomerSummary::fromDecodedJson($decodedJson['customer']);
+        $customer = \ShockMedia\Generated\Customers\Customer::fromDecodedJson($decodedJson['customer']);
 
         /** @var float $monthlyKickback */
         $monthlyKickback = $decodedJson['monthlyKickback'];
@@ -6548,9 +6895,12 @@ class KickbackPartner
         /** @var bool $canShadow */
         $canShadow = $decodedJson['canShadow'];
 
+        /** @var bool $canLogin */
+        $canLogin = $decodedJson['canLogin'];
+
         return new KickbackPartner
         (
-            $customer, $monthlyKickback, $canShadow
+            $customer, $monthlyKickback, $canShadow, $canLogin
         );
     }
 }
@@ -6573,7 +6923,7 @@ class ReleasedKickback
         public readonly string $productName,
         public readonly string|null $domain,
         public readonly array $serverNames,
-        public readonly \ShockMedia\Generated\Customers\CustomerSummary $customer,
+        public readonly \ShockMedia\Generated\Customers\Customer $customer,
     ) {
     }
 
@@ -6613,7 +6963,7 @@ class ReleasedKickback
         /** @var string[] $serverNames */
         $serverNames = $var0;
 
-        $customer = \ShockMedia\Generated\Customers\CustomerSummary::fromDecodedJson($decodedJson['customer']);
+        $customer = \ShockMedia\Generated\Customers\Customer::fromDecodedJson($decodedJson['customer']);
 
         return new ReleasedKickback
         (
@@ -6653,15 +7003,15 @@ class CreateProjectInput
 class Project
 {
     /**
-     * @param int[] $acquiredOfferingIds
+     * @param int[]|null $acquiredOfferingIds
      */
     public function __construct
     (
         public readonly int $id,
         public readonly string $name,
         public readonly string|null $description,
-        public readonly array $acquiredOfferingIds,
-        public readonly int $activeCount,
+        public readonly array|null $acquiredOfferingIds,
+        public readonly int|null $activeCount,
     ) {
     }
 
@@ -6676,14 +7026,18 @@ class Project
         /** @var string|null $description */
         $description = $decodedJson['description'];
 
-        $var0 = array();
-        foreach ($decodedJson['acquiredOfferingIds'] as $element0) {
-            $var0[] = $element0;
+        if ($decodedJson['acquiredOfferingIds'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['acquiredOfferingIds'] as $element0) {
+                $var0[] = $element0;
+            }
         }
-        /** @var int[] $acquiredOfferingIds */
+        /** @var int[]|null $acquiredOfferingIds */
         $acquiredOfferingIds = $var0;
 
-        /** @var int $activeCount */
+        /** @var int|null $activeCount */
         $activeCount = $decodedJson['activeCount'];
 
         return new Project
@@ -6725,31 +7079,6 @@ class ProjectFilter
         return new ProjectFilter
         (
             $acquiredOfferingIds, $nameLike
-        );
-    }
-}
-
-
-class ProjectSummary
-{
-    public function __construct
-    (
-        public readonly int $id,
-        public readonly string $name,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        /** @var int $id */
-        $id = $decodedJson['id'];
-
-        /** @var string $name */
-        $name = $decodedJson['name'];
-
-        return new ProjectSummary
-        (
-            $id, $name
         );
     }
 }
@@ -7609,34 +7938,34 @@ class MaintenanceInfo
 class Server
 {
     /**
-     * @param string[] $ips
+     * @param string[]|null $ips
      * @param \ShockMedia\Generated\Servers\ServerPackage[]|null $packages
      * @param \ShockMedia\Generated\Servers\TriggerInfo[]|null $zabbixTriggers
      * @param \ShockMedia\Generated\Servers\ItemInfo[]|null $zabbixGraphItems
      * @param \ShockMedia\Generated\Servers\ItemInfo[]|null $zabbixWebCheckItems
-     * @param \ShockMedia\Generated\Servers\BackupJob[] $backupJobs
+     * @param \ShockMedia\Generated\Servers\BackupJob[]|null $backupJobs
      */
     public function __construct
     (
         public readonly string $fqdn,
         public readonly \ShockMedia\Generated\Servers\ServerType $type,
-        public readonly \ShockMedia\Generated\Servers\AdminLevel $adminLevel,
-        public readonly array $ips,
-        public readonly string|null $slaRemarks,
+        public readonly array|null $ips,
         public readonly string|null $slaName,
-        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
+        public readonly \ShockMedia\Generated\Projects\Project|null $project,
+        public readonly string|null $os,
+        public readonly \ShockMedia\Generated\Servers\AdminLevel|null $adminLevel,
+        public readonly string|null $slaRemarks,
         public readonly string|null $datacenter,
         public readonly string|null $cloudName,
-        public readonly string $os,
         public readonly array|null $packages,
-        public readonly bool $monitored,
+        public readonly bool|null $monitored,
         public readonly array|null $zabbixTriggers,
         public readonly array|null $zabbixGraphItems,
         public readonly array|null $zabbixWebCheckItems,
-        public readonly \ShockMedia\Generated\Servers\BackupPlanSummary $backupPlanSummary,
-        public readonly array $backupJobs,
-        public readonly bool $enrolled,
-        public readonly bool $multiDatacenter,
+        public readonly \ShockMedia\Generated\Servers\BackupPlanSummary|null $backupPlanSummary,
+        public readonly array|null $backupJobs,
+        public readonly bool|null $enrolled,
+        public readonly bool|null $multiDatacenter,
     ) {
     }
 
@@ -7647,17 +7976,16 @@ class Server
 
         $type = \ShockMedia\Generated\Servers\ServerType::from($decodedJson['type']);
 
-        $adminLevel = \ShockMedia\Generated\Servers\AdminLevel::from($decodedJson['adminLevel']);
-
-        $var0 = array();
-        foreach ($decodedJson['ips'] as $element0) {
-            $var0[] = $element0;
+        if ($decodedJson['ips'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['ips'] as $element0) {
+                $var0[] = $element0;
+            }
         }
-        /** @var string[] $ips */
+        /** @var string[]|null $ips */
         $ips = $var0;
-
-        /** @var string|null $slaRemarks */
-        $slaRemarks = $decodedJson['slaRemarks'];
 
         /** @var string|null $slaName */
         $slaName = $decodedJson['slaName'];
@@ -7665,17 +7993,26 @@ class Server
         if ($decodedJson['project'] === NULL) {
             $project = NULL;
         } else {
-            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
+            $project = \ShockMedia\Generated\Projects\Project::fromDecodedJson($decodedJson['project']);
         }
+
+        /** @var string|null $os */
+        $os = $decodedJson['os'];
+
+        if ($decodedJson['adminLevel'] === NULL) {
+            $adminLevel = NULL;
+        } else {
+            $adminLevel = \ShockMedia\Generated\Servers\AdminLevel::from($decodedJson['adminLevel']);
+        }
+
+        /** @var string|null $slaRemarks */
+        $slaRemarks = $decodedJson['slaRemarks'];
 
         /** @var string|null $datacenter */
         $datacenter = $decodedJson['datacenter'];
 
         /** @var string|null $cloudName */
         $cloudName = $decodedJson['cloudName'];
-
-        /** @var string $os */
-        $os = $decodedJson['os'];
 
         if ($decodedJson['packages'] === NULL) {
             $var0 = NULL;
@@ -7688,7 +8025,7 @@ class Server
         /** @var \ShockMedia\Generated\Servers\ServerPackage[]|null $packages */
         $packages = $var0;
 
-        /** @var bool $monitored */
+        /** @var bool|null $monitored */
         $monitored = $decodedJson['monitored'];
 
         if ($decodedJson['zabbixTriggers'] === NULL) {
@@ -7724,24 +8061,32 @@ class Server
         /** @var \ShockMedia\Generated\Servers\ItemInfo[]|null $zabbixWebCheckItems */
         $zabbixWebCheckItems = $var0;
 
-        $backupPlanSummary = \ShockMedia\Generated\Servers\BackupPlanSummary::fromDecodedJson($decodedJson['backupPlanSummary']);
-
-        $var0 = array();
-        foreach ($decodedJson['backupJobs'] as $element0) {
-            $var0[] = \ShockMedia\Generated\Servers\BackupJob::fromDecodedJson($element0);
+        if ($decodedJson['backupPlanSummary'] === NULL) {
+            $backupPlanSummary = NULL;
+        } else {
+            $backupPlanSummary = \ShockMedia\Generated\Servers\BackupPlanSummary::fromDecodedJson($decodedJson['backupPlanSummary']);
         }
-        /** @var \ShockMedia\Generated\Servers\BackupJob[] $backupJobs */
+
+        if ($decodedJson['backupJobs'] === NULL) {
+            $var0 = NULL;
+        } else {
+            $var0 = array();
+            foreach ($decodedJson['backupJobs'] as $element0) {
+                $var0[] = \ShockMedia\Generated\Servers\BackupJob::fromDecodedJson($element0);
+            }
+        }
+        /** @var \ShockMedia\Generated\Servers\BackupJob[]|null $backupJobs */
         $backupJobs = $var0;
 
-        /** @var bool $enrolled */
+        /** @var bool|null $enrolled */
         $enrolled = $decodedJson['enrolled'];
 
-        /** @var bool $multiDatacenter */
+        /** @var bool|null $multiDatacenter */
         $multiDatacenter = $decodedJson['multiDatacenter'];
 
         return new Server
         (
-            $fqdn, $type, $adminLevel, $ips, $slaRemarks, $slaName, $project, $datacenter, $cloudName, $os, $packages, $monitored, $zabbixTriggers, $zabbixGraphItems, $zabbixWebCheckItems, $backupPlanSummary, $backupJobs, $enrolled, $multiDatacenter
+            $fqdn, $type, $ips, $slaName, $project, $os, $adminLevel, $slaRemarks, $datacenter, $cloudName, $packages, $monitored, $zabbixTriggers, $zabbixGraphItems, $zabbixWebCheckItems, $backupPlanSummary, $backupJobs, $enrolled, $multiDatacenter
         );
     }
 }
@@ -7906,60 +8251,6 @@ class ServerStatisticsFilter
         return new ServerStatisticsFilter
         (
             $includeCPU, $includeTraffic, $includeTrafficIncrement, $includeDisk, $includeMax, $include95pct, $includeMin, $includeBackupUsage, $splitTrafficIncrement
-        );
-    }
-}
-
-
-class ServerSummary
-{
-    /**
-     * @param string[]|null $ips
-     */
-    public function __construct
-    (
-        public readonly string $fqdn,
-        public readonly \ShockMedia\Generated\Servers\ServerType $type,
-        public readonly array|null $ips,
-        public readonly string|null $slaName,
-        public readonly \ShockMedia\Generated\Projects\ProjectSummary|null $project,
-        public readonly string|null $os,
-    ) {
-    }
-
-    public static function fromDecodedJson(array $decodedJson)
-    {
-        /** @var string $fqdn */
-        $fqdn = $decodedJson['fqdn'];
-
-        $type = \ShockMedia\Generated\Servers\ServerType::from($decodedJson['type']);
-
-        if ($decodedJson['ips'] === NULL) {
-            $var0 = NULL;
-        } else {
-            $var0 = array();
-            foreach ($decodedJson['ips'] as $element0) {
-                $var0[] = $element0;
-            }
-        }
-        /** @var string[]|null $ips */
-        $ips = $var0;
-
-        /** @var string|null $slaName */
-        $slaName = $decodedJson['slaName'];
-
-        if ($decodedJson['project'] === NULL) {
-            $project = NULL;
-        } else {
-            $project = \ShockMedia\Generated\Projects\ProjectSummary::fromDecodedJson($decodedJson['project']);
-        }
-
-        /** @var string|null $os */
-        $os = $decodedJson['os'];
-
-        return new ServerSummary
-        (
-            $fqdn, $type, $ips, $slaName, $project, $os
         );
     }
 }
